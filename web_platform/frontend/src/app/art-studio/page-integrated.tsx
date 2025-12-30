@@ -52,7 +52,7 @@ export default function IntegratedArtStudio() {
     style: 'geometric' as const,
     width: 800,
     height: 600,
-    complexity: 5,
+    complexity: 'moderate' as const,
     colorScheme: 'vibrant',
     seed: Math.random(),
   });
@@ -174,13 +174,22 @@ export default function IntegratedArtStudio() {
     setIsProcessing(true);
 
     try {
+      const colorSchemeMap: Record<string, string[]> = {
+        vibrant: ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8'],
+        pastel: ['#FFB3BA', '#FFCCCB', '#FFFFBA', '#BAE1FF', '#BAC2F0'],
+        dark: ['#1a1a1a', '#333333', '#555555', '#777777', '#999999'],
+        neon: ['#FF006E', '#FFBE0B', '#00F5FF', '#00FF41', '#FF006E'],
+      };
+
       const imageData = await ProceduralGeneratorService.generateArt({
         style: proceduralSettings.style,
-        width: proceduralSettings.width,
-        height: proceduralSettings.height,
         complexity: proceduralSettings.complexity,
-        colorScheme: proceduralSettings.colorScheme,
+        colorScheme: colorSchemeMap[proceduralSettings.colorScheme] || colorSchemeMap.vibrant,
         seed: proceduralSettings.seed,
+        dimensions: {
+          width: proceduralSettings.width,
+          height: proceduralSettings.height,
+        },
       });
 
       setProcessedImage(imageData);
@@ -194,6 +203,9 @@ export default function IntegratedArtStudio() {
         tags: [proceduralSettings.style, 'procedural', proceduralSettings.colorScheme],
         thumbnail: imageData,
         fullImage: imageData,
+        exportFormats: {},
+        public: false,
+        featured: false,
       });
 
       toast.success('Procedural art generated!', { id: loadingToast });
@@ -235,6 +247,9 @@ export default function IntegratedArtStudio() {
         tags: prompt('Add tags (comma-separated):')?.split(',').map(t => t.trim()) || [],
         thumbnail: processedImage || uploadedImage || '',
         fullImage: processedImage || uploadedImage || '',
+        exportFormats: {},
+        public: false,
+        featured: false,
       });
 
       toast.success('Artwork saved to library!', { id: loadingToast });
@@ -596,9 +611,13 @@ export default function IntegratedArtStudio() {
                     <input
                       type="range"
                       min="1"
-                      max="10"
-                      value={proceduralSettings.complexity}
-                      onChange={(e) => setProcedural Settings({ ...proceduralSettings, complexity: parseInt(e.target.value) })}
+                      max="3"
+                      value={proceduralSettings.complexity === 'simple' ? 1 : proceduralSettings.complexity === 'moderate' ? 2 : 3}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value);
+                        const complexityMap = { 1: 'simple', 2: 'moderate', 3: 'complex' } as const;
+                        setProceduralSettings({ ...proceduralSettings, complexity: complexityMap[val as 1 | 2 | 3] });
+                      }}
                       className="w-full"
                     />
                   </div>
